@@ -140,7 +140,7 @@ def noise_curve_figure(sweep, sigma_current):
     fig.add_vline(x=sigma_current, line=dict(color=C.MARKER_LINE_COLOR, width=2, dash="dot"), annotation_text="eingestellt", annotation_position="top",
                   annotation_font=dict(size=11))
     fig.update_layout(template="plotly_white", height=C.CHART_HEIGHT + 40, legend=LEGEND_BOTTOM, margin=dict(t=30, b=120), hovermode="closest",
-                      xaxis_title="Fahrzeit-Rauschen (bis zu … % länger)", yaxis_title="Kranwartezeit je Auftrag (s)")
+                      xaxis_title="Fahrzeit-Rauschen (%, vor dem Aufrunden)", yaxis_title="Kranwartezeit je Auftrag (s)")
     fig.update_yaxes(rangemode="tozero")
     return _lock_axes(fig)
 

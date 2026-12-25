@@ -90,7 +90,7 @@ PRESET_HELP = {
     "Knapp geplant": "Das exakte Minimum reicht: ohne Störung laufen alle Brücken ohne Wartezeit.",
     "Eins zu wenig": "Fast gratis: ein Fahrzeug weniger kostet kaum Kranwartezeit.",
     "Zwei zu wenig": "Die Kante: jetzt merkt man es.",
-    "Rauschen 25 %": "Das Minimum ist nicht robust: Bei bis zu 25 % längeren Fahrzeiten wartet der starre Optimalplan am meisten.",
+    "Rauschen 25 %": "Das Minimum ist nicht robust: Bei Rauschen 25 % (Fahrzeit bis zum 1,25-Fachen, auf ganze Sekunden aufgerundet) wartet der starre Optimalplan am meisten.",
     "Mit Reserve": "Zwei Reservefahrzeuge machen die schlichte Regel wartefrei; der starre Plan profitiert nicht davon.",
 }
 # Je Zeile drei Schaltflächen: bei fünf in einer Zeile werden die Namen in schmalen Fenstern abgeschnitten.
@@ -129,7 +129,8 @@ with st.sidebar:
                             help="0 = genau die exakte Mindestflotte. -1 = ein Fahrzeug weniger, +2 = zwei Reservefahrzeuge. Die Flotte hat mindestens ein Fahrzeug. "
                             "Die Optimalpläne gibt es erst ab 0.")
     noise_pct = st.slider("Fahrzeit-Rauschen (%)", *bounds("noise_pct_slider"), step=C.NOISE_PCT_STEP, format="%d%%", key="noise_pct_slider",
-                          help="Jede Fahrt dauert bis zu so viel länger als nominal (gleichverteilt, nie kürzer). 0 = alle Fahrzeuge fahren exakt nominal.")
+                          help="Jede Fahrt dauert Fahrzeit mal (1 + Rauschen mal Zufallszahl zwischen 0 und 1), auf ganze Sekunden aufgerundet: nie kürzer, durch das Aufrunden etwas mehr als der Reglerwert möglich "
+                               "(bei 25 % bis etwa 29 %). 0 = alle Fahrzeuge fahren exakt nominal.")
     noise_seed = st.number_input("Seed des Rauschens", *bounds("noise_seed_input"), key="noise_seed_input", step=1,
                                  help="Bestimmt die gezeigte Ziehung der Fahrzeiten; die Kennzahlen mitteln über 100 Ziehungen ab diesem Seed. Unabhängig vom Seed der Aufträge.")
     st.button("🎲 Neue Aufträge", width="stretch", on_click=randomize_seed, help="Würfelt einen neuen Seed für die Aufträge.")
@@ -371,8 +372,8 @@ with st.expander("Wie funktioniert diese Demo?"):
         """
 **Aufträge, Fahrzeuge, Kran-Kopplung.** Jede Containerbrücke ruft in ihrem Takt Container ab; ein Auftrag heißt: Zu einer Fahrplan-Zeit muss ein Fahrzeug unter der Brücke stehen,
 den Container aufnehmen und zu einem Block fahren. Danach ist das Fahrzeug wieder frei und fährt leer zur nächsten Brücke. Eine Brücke nimmt höchstens alle 40 s einen Container auf.
-Kommt ein Fahrzeug zu spät, **wartet die Brücke** (das ist die Kranwartezeit, die Zielgröße), und weil sie danach nicht schneller arbeiten kann, **verschiebt sich ihre ganze
-Restfolge**: ein Fehler pflanzt sich fort. Die Fahrzeiten werden immer auf die nächste ganze Sekunde aufgerundet, nie kaufmännisch gerundet – ein Fahrzeug kommt also nie früher an, als die exakte Fahrzeit erlauben würde.
+Kommt ein Fahrzeug zu spät, **wartet die Brücke** (das ist die Kranwartezeit, die Zielgröße). Ihre nächste Aufnahme ist frühestens 40 s danach möglich; ist der Fahrplanabstand nicht größer als das,
+**verschieben sich auch die folgenden Aufnahmen**, sonst fängt der Spielraum im Fahrplan die Verspätung ganz oder teilweise auf. So kann sich ein Fehler fortpflanzen. Die Fahrzeiten werden immer auf die nächste ganze Sekunde aufgerundet, nie kaufmännisch gerundet – ein Fahrzeug kommt also nie früher an, als die exakte Fahrzeit erlauben würde.
 
 **Die Mindestflotte** ist die kleinste Zahl von Fahrzeugen, mit der ohne Störung jeder Auftrag rechtzeitig bedient wird. Sie folgt aus einem Matching (siehe Formulierung), ist
 also exakt und in Millisekunden berechnet, auch für 240 Aufträge; ein Beweis mit Knotenüberdeckung liegt dabei (Tab "Exakt"). Die Regler stellen die Flotte als **Abstand zum Minimum**
@@ -393,12 +394,13 @@ Brücke, hellgrau das Warten des Fahrzeugs an der Brücke. Ein **roter Strich mi
 Aufnahme bis zur tatsächlichen.
 
 **Warum ein Fahrzeug weniger fast gratis ist und zwei weniger nicht (die Kante).** Mit einem Fahrzeug weniger als dem Minimum fehlt es nur an wenigen Stellen, an denen die Abrufe
-besonders dicht liegen; die Brücke wartet kurz, und die Verschiebung ist klein. Mit jedem weiteren fehlenden Fahrzeug häufen sich diese Stellen, und die Kopplung verstärkt jede
-Wartezeit auf die ganze Restfolge. Die Kurve im Kernabschnitt zeigt das für Ihr Terminal. Für die Flottengröße heißt das: Knapp zu planen kostet zunächst wenig, aber der Abstand
+besonders dicht liegen; die Brücke wartet kurz, und die Verschiebung ist klein. Mit jedem weiteren fehlenden Fahrzeug häufen sich diese Stellen, und über die Kopplung kann jede
+Wartezeit auch spätere Aufnahmen derselben Brücke verschieben. Die Kurve im Kernabschnitt zeigt das für Ihr Terminal. Für die Flottengröße heißt das: Knapp zu planen kostet zunächst wenig, aber der Abstand
 zum Steilhang ist dünn.
 
-**Warum der Optimalplan bei Streuung verliert.** Er kennt nur nominale Zeiten und wird im Betrieb nicht angepasst; ist er auf das Minimum zugeschnitten, hat jede Kette null Puffer, und
-jede Verspätung reicht bis ans Kettenende. „Nächstes freies“ dagegen passt sich bei jedem Auftrag an, was tatsächlich passiert ist. Der Optimalplan mit Umdisposition zeigt, dass die
+**Warum der Optimalplan bei Streuung verliert.** Er kennt nur nominale Zeiten und wird im Betrieb nicht angepasst: Er hält an seinen Ketten fest, auch wenn ein anderes Fahrzeug früher da wäre, und eine
+Verspätung geht auf den nächsten Auftrag der Kette über, soweit sie den Puffer bis dorthin übersteigt (beim Standard-Terminal, Auftragsfolgen 0 bis 19, liegt der Median dieses Puffers bei 30 s;
+2 % der Übergänge haben keinen). „Nächstes freies“ dagegen passt sich bei jedem Auftrag an, was tatsächlich passiert ist. Der Optimalplan mit Umdisposition zeigt, dass die
 **Reaktion** den größten Teil des Unterschieds erklärt und nicht eine zusätzliche Reserve. Zwei Reservefahrzeuge machen „Nächstes freies“ in den meisten Szenarien wartefrei; den starren Plan
 kaufen sie nicht frei, weil er die zusätzlichen Fahrzeuge gar nicht benutzt.
 
@@ -408,7 +410,8 @@ Verteilung (besser, gleich, schlechter) und den Median, und nennt einen Untersch
 
 **Grenzen dieses Modells** (bewusst so gewählt, damit die Aussage ehrlich bleibt):
 
-- Das Rauschen ist **gleichverteilt und nur verspätend** (jede Fahrt bis zu x % länger, nie kürzer). Die Rangfolge der Verfahren blieb in der Messreihe bei beidseitigem und log-normalem
+- Das Rauschen ist **gleichverteilt und nur verspätend** (Fahrzeit bis zum 1 + Rauschen-Fachen, dann auf ganze Sekunden aufgerundet, nie kürzer). Durch das Aufrunden verlängert schon ein kleines
+  Rauschen fast jede Fahrt um mindestens 1 s; die Wirkung kleiner Stufen ist also nicht proportional zum Prozentwert. Die Rangfolge der Verfahren blieb in der Messreihe bei beidseitigem und log-normalem
   Rauschen gleich, es sind aber Annahmen, keine Messungen an einem echten Terminal.
 - Es gibt **keine Fahrspur-, Kreuzungs- und Staukonflikte**, keine Blockkapazität und kein Laden am Kran; Fahrzeuge starten "irgendwo" und sind ab Beginn bereit.
 - Der **starre Plan ist bewusst einfach** (er wird nicht angepasst); der Plan mit Umdisposition ist die klügere Ausführung.
@@ -433,7 +436,7 @@ with st.expander("📐 Mathematische Formulierung"):
 | $K_{\min}$, $\nu$ | Mindestflotte bzw. Größe eines maximalen Matchings |
 | $p_j$, $\beta_j$, $w_j$ | tatsächliche Aufnahmezeit, frühestmögliche Aufnahmezeit bzw. Kranwartezeit von Auftrag $j$ |
 | $\alpha_j$ | Ankunft des gewählten Fahrzeugs unter der Brücke von Auftrag $j$ |
-| $\sigma$ | Stärke des Fahrzeit-Rauschens (Fahrten bis zum $(1 + \sigma)$-Fachen) |
+| $\sigma$ | Stärke des Fahrzeit-Rauschens (Fahrzeit mal $1 + \sigma U$ mit $U$ zwischen 0 und 1, auf ganze Sekunden aufgerundet) |
 
 [Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/fahrzeug-disposition-erklaert.html#fachleute)
         """
@@ -452,7 +455,8 @@ Das ist eine Kante $j \to k$ eines azyklischen Graphen; jede Fahrzeugkette ist e
 $$
 K_{\min} = n - \nu,
 $$
-mit $\nu$ der Größe eines maximalen Matchings im bipartiten Graphen (Vorgänger gegen Nachfolger; Satz von Dilworth/Fulkerson). Eine Knotenüberdeckung derselben Größe
+mit $\nu$ der Größe eines maximalen Matchings im bipartiten Graphen (Vorgänger gegen Nachfolger): Jede Überdeckung mit $k$ Wegen benutzt $n - k$ Kanten, die ein Matching bilden, und jede
+Matchingkante verbindet zwei Wege zu einem. Eine Knotenüberdeckung derselben Größe
 (Satz von König) belegt, dass kein größeres Matching existiert.
 
 **Kran-Kopplung.** Aufnahmezeit $p_j$ und Kranwartezeit $w_j$ mit dem Mindestabstand $\tau = 40$ s zwischen zwei Aufnahmen derselben Brücke ($\mathrm{pre}(j)$ = Vorgänger derselben Brücke):

@@ -1,5 +1,6 @@
 import math
 import random
+import statistics
 
 import pytest
 
@@ -17,6 +18,30 @@ def _rules(inst, assign):
 def _instances():
     return [S.make_instance(4, 12, 1), S.make_instance(3, 15, 2, cycle=60, jitter=20, blocks=4), S.make_instance(2, 20, 3, cycle=100, blocks=8),
             S.make_instance(5, 10, 4, cycle=65)]
+
+
+# ---------------- Zahlen der Erklärtexte ----------------
+def test_buffers_between_the_orders_of_a_chain_are_mostly_not_zero():
+    """Standard-Terminal (4 Brücken, 30 Aufträge je Brücke), Auftragsfolgen 0 bis 19: Zeit zwischen Ankunft des Fahrzeugs und Fahrplan-Aufnahme in den Ketten des Optimalplans."""
+    bufs = []
+    for seed in range(20):
+        inst = S.make_instance(4, 30, seed)
+        _, assign = D.min_fleet(inst)
+        last = {}
+        for j, job in enumerate(inst.jobs):
+            v = assign[j]
+            if v in last:
+                a = inst.jobs[last[v]]
+                bufs.append(job.r - (a.r + inst.travel[a.crane][a.block] + C.SERVICE + inst.travel[job.crane][a.block]))
+            last[v] = j
+    assert (len(bufs), bufs.count(0), statistics.median(bufs), min(bufs)) == (2263, 55, 30, 0)
+    assert round(100 * bufs.count(0) / len(bufs)) == 2
+
+
+def test_rounding_up_lets_25_percent_noise_reach_about_29_percent():
+    travel = {t for q in range(C.N_CRANES_RANGE[0], C.N_CRANES_RANGE[1] + 1) for b in range(C.BLOCKS_RANGE[0], C.BLOCKS_RANGE[1] + 1)
+              for row in S.make_instance(q, 10, 0, blocks=b).travel for t in row}
+    assert round(max(math.ceil(t * 1.25) / t - 1 for t in travel), 2) == 0.29
 
 
 # ---------------- Matching ----------------

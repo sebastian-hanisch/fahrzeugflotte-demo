@@ -24,8 +24,8 @@ früher an, als die exakte Fahrzeit erlauben würde. Fahrzeuge starten „irgend
 Beginn bereit.
 
 **Kran-Kopplung:** Aufnahme p_j = max(Basis_j, Ankunft des Fahrzeugs), Basis_j = max(Fahrplan-Zeit r_j, p_Vorgänger derselben Brücke + 40 s), **Kranwartezeit** w_j = p_j − Basis_j.
-Wartet eine Brücke, verschiebt sich ihre ganze Restfolge: ein Fehler pflanzt sich fort. Zielgröße: Σ w_j, im Bericht je Auftrag in Sekunden. **Rauschen:** jede Fahrt dauert
-⌈t · (1 + σ·U)⌉ mit U ∈ [0, 1), nur verspätend; die Faktoren werden je Auftrag vorab gezogen und sind für alle Verfahren identisch (gepaart). Formal im Expander „📐 Mathematische Formulierung“.
+Wartet eine Brücke, können sich auch ihre späteren Aufnahmen verschieben (soweit der Fahrplanabstand die Verspätung nicht auffängt): ein Fehler kann sich fortpflanzen. Zielgröße: Σ w_j, im Bericht je Auftrag in Sekunden. **Rauschen:** jede Fahrt dauert
+⌈t · (1 + σ·U)⌉ mit U ∈ [0, 1), nur verspätend (durch das Aufrunden bei σ = 25 % bis etwa 29 % länger, und schon ein kleines σ verlängert fast jede Fahrt um mindestens 1 s); die Faktoren werden je Auftrag vorab gezogen und sind für alle Verfahren identisch (gepaart). Formal im Expander „📐 Mathematische Formulierung“.
 
 ## Methodik – vier Verfahren und ein exakter Beweis
 
@@ -51,7 +51,7 @@ Alle Zahlen stammen aus Simulationen mit diesem Code (Vorab-Messreihe in `hafen-
 | Frage | Befund |
 |---|---|
 | **Wie knapp ist die Mindestflotte?** | Kranwartezeit je Auftrag von Nächstes freies ohne Rauschen: Minimum − 1 im Mittel 0,4 s (Median 0,2), Minimum − 2 7,7 s (Median 2,6; 10. bis 90. Perzentil 1,4 bis 32 s), Minimum − 3 38 s. Die Kante ist scharf **und** von Auftragsfolge zu Auftragsfolge sehr verschieden. |
-| **Ist der exakte Plan robust?** | Nein. Bei der Mindestflotte und bis zu 25 % längeren Fahrten: starrer Optimalplan 1,38 s je Auftrag, Bestfit 0,69, Plan + Umdisposition 0,31, **Nächstes freies 0,13**. Der starre Plan ist in über 90 % der Szenarien schlechter als die schlichte Regel. |
+| **Ist der exakte Plan robust?** | Nein. Bei der Mindestflotte und Rauschen 25 % (Fahrzeit bis zum 1,25-Fachen, aufgerundet): starrer Optimalplan 1,38 s je Auftrag, Bestfit 0,69, Plan + Umdisposition 0,31, **Nächstes freies 0,13**. Der starre Plan ist in über 90 % der Szenarien schlechter als die schlichte Regel. |
 | **Was hilft?** | Reaktion mehr als Reserve: Die Umdisposition holt den größten Teil des Abstands. Zwei Reservefahrzeuge machen „Nächstes freies“ wartefrei (in ≥ 95 % der Szenarien null), den starren Plan nicht (er benutzt sie nicht). |
 | **Trifft Bestfit das Minimum?** | Fast immer: 3 von 432 großen Instanzen und etwa 1 von 700 bei Takt 75 s verfehlten es, jedes Mal um genau ein Fahrzeug. Gemessen, nicht bewiesen; ein Gegenbeispiel (3 Brücken, 6 Aufträge, Minimum 2, Bestfit 3) steht als Festwert im Test. |
 | **Hängt der Befund am Rauschmodell?** | Die Rangfolge (Nächstes freies am besten, starrer Plan nie besser als Bestfit) blieb bei beidseitigem und log-normalem Rauschen gleich. |
@@ -87,7 +87,7 @@ künstlichen Werten, bei denen jedes Kriterium einzeln an seiner Schwelle kippt,
 
 ## Tests
 
-`python -m pytest tests/ -v` – 373 Tests, rund 3 Minuten. Zusammensetzung:
+`python -m pytest tests/ -v` – 375 Tests, rund 3 Minuten. Zusammensetzung:
 
 - **Kern:** Mindestflotte gegen eine unabhängige Brute-Force-Zuordnung auf 120 kleinen geometrischen und 200 Zufallsmatrix-Instanzen (0 Abweichungen), iteratives gegen rekursives Matching,
   Simulation gegen ein **unabhängiges Kontrollmodell** (Abhängigkeitsrekursion statt Auftragsschleife), Invarianten je Lauf, feste Werte der Vorab-Messreihe.

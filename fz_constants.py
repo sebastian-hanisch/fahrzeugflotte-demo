@@ -20,7 +20,7 @@ JITTER_RANGE, JITTER_DEFAULT = (0, 20), 10            # Streuung des Takts (s)
 BLOCKS_RANGE, BLOCKS_DEFAULT = (3, 8), 6
 SEED_RANGE, SEED_DEFAULT = (0, 9999), 72
 FLEET_DELTA_RANGE, FLEET_DELTA_DEFAULT = (-4, 4), 0   # Flotte = exaktes Minimum + Abstand (mindestens 1)
-NOISE_PCT_RANGE, NOISE_PCT_STEP, NOISE_PCT_DEFAULT = (0, 50), 5, 10   # Fahrzeit-Rauschen: bis so viel Prozent länger (ganze Prozent)
+NOISE_PCT_RANGE, NOISE_PCT_STEP, NOISE_PCT_DEFAULT = (0, 50), 5, 10   # Fahrzeit-Rauschen in ganzen Prozent: Fahrzeit bis zum (1 + p)-Fachen, danach auf ganze Sekunden aufgerundet
 NOISE_SEED_DEFAULT = 3
 MAX_JOBS = 240          # Q * m höchstens (Laufzeit der Kurven)
 

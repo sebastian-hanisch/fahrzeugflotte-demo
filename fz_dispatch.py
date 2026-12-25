@@ -1,10 +1,10 @@
 """Fahrzeug-Disposition: exakte Mindestflotte, die vier Verfahren, Simulation mit Kran-Kopplung und Rauschen.
 
 Mindestflotte (exakt): Ein Fahrzeug bedient eine KETTE von Aufträgen j -> k, wenn es nach j rechtzeitig für k unter der Brücke steht. Die kleinste
-Kettenzahl ist die minimale Wegeüberdeckung des azyklischen Graphen = n - maximales Matching (Dilworth/Fulkerson).
+Kettenzahl ist die minimale Wegeüberdeckung des azyklischen Graphen = n - maximales Matching (jede Matchingkante verbindet zwei Wege zu einem).
 
 Simulation: Die Aufträge werden in nominaler Reihenfolge disponiert. Ein Verfahren sieht beim Entscheiden die TATSÄCHLICHEN Ende-Zeiten der Fahrzeuge und
-schätzt die Ankunft am nächsten Kran mit der NOMINALEN Fahrzeit. Kran-Kopplung: Wartet eine Brücke, verschiebt sich ihre ganze Restfolge, denn
+schätzt die Ankunft am nächsten Kran mit der NOMINALEN Fahrzeit. Kran-Kopplung: Wartet eine Brücke, verschieben sich spätere Aufnahmen, soweit der Fahrplanabstand die Verspätung nicht auffängt, denn
     Aufnahme p_j = max(Basis_j, Ankunft des Fahrzeugs),   Basis_j = max(nominal r_j, p_{Vorgänger derselben Brücke} + T_MIN),
     Kranwartezeit_j = p_j - Basis_j.
 Rauschen: je Auftrag ein Faktor für die Leerfahrt zur Brücke und einer für die Beladenfahrt, VORAB gezogen (`draw_noise`) und damit für alle Verfahren

@@ -156,8 +156,8 @@ def generate_fz_pdf(inst, kmin, K, outcomes, focus, settings, edge=None, reserve
     heading("Hinweise zum Modell")
     pdf.set_font("Helvetica", "", 9)
     for text in [
-        "Aufträge folgen dem Takt der Brücken; eine Brücke nimmt höchstens alle 40 s einen Container auf. Wartet sie auf ein Fahrzeug, verschiebt sich ihre ganze Restfolge.",
-        "Das Rauschen ist gleichverteilt und nur verspätend (jede Fahrt bis zu x % länger), die Faktoren sind für alle Verfahren gleich. Keine Fahrspur-, Kreuzungs- und Staukonflikte, keine Blockkapazität.",
+        "Aufträge folgen dem Takt der Brücken; eine Brücke nimmt höchstens alle 40 s einen Container auf. Wartet sie auf ein Fahrzeug, können sich auch spätere Aufnahmen verschieben, soweit der Fahrplanabstand die Verspätung nicht auffängt.",
+        "Das Rauschen ist gleichverteilt und nur verspätend (Fahrzeit mal 1 plus Rauschen mal Zufallszahl zwischen 0 und 1, auf ganze Sekunden aufgerundet), die Faktoren sind für alle Verfahren gleich. Keine Fahrspur-, Kreuzungs- und Staukonflikte, keine Blockkapazität.",
         "Die Mindestflotte ist exakt (maximales Matching, mit Knotenüberdeckung bewiesen); dass Bestfit sie in über 99 % der Fälle trifft, ist gemessen, nicht bewiesen.",
         "Fahrzeiten, Takt und Blockverteilung sind Annahmen ohne Kalibrierung an echten Daten. Alle Zahlen sind Größenordnungen aus einer Simulation, keine Messung an Echtdaten.",
     ]:
